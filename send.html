@@ -70,49 +70,50 @@ const L={
  fr:{tag:'Notifications',h1:'Envoyer une notification',lead:'Choisissez l’application, écrivez le message : il apparaît sur le téléphone de vos utilisateurs en quelques secondes.',
   which:'Quelle application ?',msg:'Message',ph:'Écrivez le message que vos utilisateurs verront…',title:'Titre (facultatif)',titleph:'SGHIR CV Studio',
   important:'Important',send:'Envoyer la notification',sending:'Envoi…',sent:'Notification envoyée',fail:'Envoi impossible. Vérifiez la connexion et réessayez.',
-  empty:'Écrivez d’abord un message.',preview:'Aperçu',soon:'Bientôt',now:'maintenant',code:'Code d’envoi',
-  codehint:'Collez le code une fois : il reste sur ce téléphone.',save:'Enregistrer',badcode:'Ce code n’est pas valide.',
+  empty:'Écrivez d’abord un message.',preview:'Aperçu',soon:'Bientôt',now:'maintenant',code:'Code du propriétaire',
+  codehint:'Collez le code du propriétaire une fois : il reste sur cet appareil.',save:'Enregistrer',badcode:'Ce code n’est pas valide.',
   change:'Changer le code',hist:'Derniers envois',none:'Aucun envoi pour le moment.',note:'La notification arrive quand le téléphone est connecté. Le message part de cette page, sans compte.',to:'à',relay:'Adresse du relais',relayhint:'L’adresse fournie avec le code (elle finit par workers.dev).',badrelay:'Cette adresse n’est pas valide.'},
  en:{tag:'Notifications',h1:'Send a notification',lead:'Pick the app, write the message: it appears on your users’ phone within seconds.',
   which:'Which app?',msg:'Message',ph:'Write the message your users will see…',title:'Title (optional)',titleph:'SGHIR CV Studio',
   important:'Important',send:'Send notification',sending:'Sending…',sent:'Notification sent',fail:'Could not send. Check the connection and try again.',
-  empty:'Write a message first.',preview:'Preview',soon:'Soon',now:'now',code:'Send code',
-  codehint:'Paste the code once: it stays on this phone.',save:'Save',badcode:'That code is not valid.',
+  empty:'Write a message first.',preview:'Preview',soon:'Soon',now:'now',code:'Owner code',
+  codehint:'Paste the owner code once: it stays on this device.',save:'Save',badcode:'That code is not valid.',
   change:'Change code',hist:'Recent sends',none:'Nothing sent yet.',note:'The notification arrives when the phone is online. It is sent from this page, with no account.',to:'at',relay:'Relay address',relayhint:'The address given with the code (it ends in workers.dev).',badrelay:'That address is not valid.'},
  ar:{tag:'الإشعارات',h1:'إرسال إشعار',lead:'اختر التطبيق واكتب الرسالة: تظهر على هاتف المستخدمين في ثوانٍ.',
   which:'أي تطبيق؟',msg:'الرسالة',ph:'اكتب الرسالة التي سيراها المستخدمون…',title:'العنوان (اختياري)',titleph:'SGHIR CV Studio',
   important:'مهم',send:'إرسال الإشعار',sending:'جارٍ الإرسال…',sent:'تم إرسال الإشعار',fail:'تعذّر الإرسال. تحقق من الاتصال وأعد المحاولة.',
-  empty:'اكتب رسالة أولاً.',preview:'معاينة',soon:'قريباً',now:'الآن',code:'رمز الإرسال',
-  codehint:'ألصق الرمز مرة واحدة: يبقى على هذا الهاتف.',save:'حفظ',badcode:'هذا الرمز غير صحيح.',
+  empty:'اكتب رسالة أولاً.',preview:'معاينة',soon:'قريباً',now:'الآن',code:'رمز المالك',
+  codehint:'ألصق رمز المالك مرة واحدة: يبقى على هذا الجهاز.',save:'حفظ',badcode:'هذا الرمز غير صحيح.',
   change:'تغيير الرمز',hist:'آخر الإرسالات',none:'لا يوجد إرسال بعد.',note:'يصل الإشعار عندما يكون الهاتف متصلاً. يُرسل من هذه الصفحة دون حساب.',to:'في',relay:'عنوان المرحّل',relayhint:'العنوان المرفق مع الرمز (ينتهي بـ workers.dev).',badrelay:'هذا العنوان غير صحيح.'}
 };
 const KEY='sghir.send';
-let ui=detect(),app='cv',store=load();
+let ui=detect(),app='cv',store=null;
 function detect(){let list=navigator.languages||[navigator.language||''];for(let t of list){let c=String(t).toLowerCase();if(c.startsWith('ar'))return 'ar';if(c.startsWith('fr'))return 'fr';if(c.startsWith('en'))return 'en'}return 'fr'}
 const DEFAULT_RELAY='https://sghir-send.ap-sghir1-6f8.workers.dev';
+const NS='sghirpush-61483571f866e92a40c240f2';
 function load(){let v={};try{v=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{v={}}if(!v.relay)v.relay=DEFAULT_RELAY;return v}
+store=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}}
 function E(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function valid(ns){return typeof ns==='string'&&/^[a-z0-9][a-z0-9-]{5,60}$/.test(ns)}
-function topic(){return store.ns+'-'+app}
+function valid(code){return typeof code==='string'&&/^sghir-[A-Za-z0-9-]{6,60}$/.test(code)}
+function topic(){return NS+'-'+app}
 function time(ts){try{return new Date(ts).toLocaleTimeString(ui,{hour:'2-digit',minute:'2-digit'})}catch{return ''}}
 function takeCode(){
  let h=(location.hash||'').replace(/^#/,'');
- if(valid(h)){store.ns=h;save();history.replaceState(null,'',location.pathname)}
+ if(valid(h)){store.code=h;save();history.replaceState(null,'',location.pathname)}
 }
 function render(){
  let s=L[ui];document.documentElement.lang=ui;document.documentElement.dir=ui==='ar'?'rtl':'ltr';
  document.getElementById('tag').textContent=s.tag;
  let appEl=document.getElementById('app');
- if(!valid(store.ns)){
+ if(!valid(store.code)){
   appEl.innerHTML=`<h1>${s.code}</h1><p class="lead">${s.codehint}</p>
-   <div class="panel"><label>${s.code}<input id="code" dir="ltr" autocomplete="off" spellcheck="false" placeholder="sghirpush-…"></label>
-   <label>${s.relay}<input id="relay" type="url" dir="ltr" autocomplete="off" spellcheck="false" value="${E(store.relay||DEFAULT_RELAY)}" placeholder="${DEFAULT_RELAY}"><span class="hint">${s.relayhint}</span></label>
+   <div class="panel"><label>${s.code}<input id="code" dir="ltr" autocomplete="off" spellcheck="false" placeholder="sghir-…"></label>
    <p class="hint err" id="codeerr" hidden>${s.badcode}</p><button id="save">${s.save}</button></div>`;
   document.getElementById('save').onclick=()=>{
-   let v=document.getElementById('code').value.trim(), r=document.getElementById('relay').value.trim();
-   if(!valid(v)||!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/.*)?$/i.test(r)){document.getElementById('codeerr').hidden=false;return}
-   store.ns=v;store.relay=r;save();render();
+   let v=document.getElementById('code').value.trim();
+   if(!valid(v)){document.getElementById('codeerr').hidden=false;return}
+   store.code=v;save();render();
   };
   return;
  }
@@ -136,7 +137,7 @@ function render(){
  body.oninput=()=>{document.getElementById('pvbody').textContent=body.value.trim()||s.ph};
  title.oninput=()=>{store.title=title.value;save();document.getElementById('pvtitle').textContent=title.value.trim()||'SGHIR CV Studio'};
  document.getElementById('imp').onchange=e=>{store.imp=e.target.checked;save()};
- document.getElementById('reset').onclick=()=>{delete store.ns;save();render()};
+ document.getElementById('reset').onclick=()=>{delete store.code;save();render()};
  document.getElementById('send').onclick=()=>send(body.value,title.value,document.getElementById('imp').checked);
  body.focus();
 }
@@ -150,8 +151,8 @@ async function send(text,title,important){
  try{
   // The relay accepts this request from the browser and forwards it; the notification
   // service itself refuses requests a browser marks as cross-site.
-  let r=await fetch(store.relay.replace(/\/+$/,'')+'/send',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
-   body:JSON.stringify({ns:store.ns,app:app,text:text,title:title.trim(),important:important})});
+  let r=await fetch((store.relay||DEFAULT_RELAY).replace(/\/+$/,'')+'/send',{method:'POST',headers:{'Content-Type':'application/json','X-Sghir-Publisher':store.code},cache:'no-store',
+   body:JSON.stringify({ns:NS,app:app,text:text,title:title.trim(),important:important})});
   let j=await r.json().catch(()=>({}));
   ok=r.ok&&j.ok===true;
  }catch(e){ok=false}
